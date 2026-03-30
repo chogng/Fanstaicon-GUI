@@ -24,7 +24,17 @@ function getNodePath() {
 
 function getRunnerPath() {
   const appPath = app.getAppPath();
-  return path.join(appPath, 'gui', 'runner.mjs');
+  const candidates = [
+    path.join(appPath, 'gui', 'runner.mjs'),
+    path.join(appPath, 'runner.mjs'),
+    path.join(process.cwd(), 'gui', 'runner.mjs')
+  ];
+
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+
+  return candidates[0];
 }
 
 async function runFantasticon(opts) {

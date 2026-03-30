@@ -23,7 +23,11 @@ export const ASSETS_EXTENSION = 'svg';
 
 export const loadPaths = async (dir: string): Promise<string[]> => {
   const globPath = join(dir, `**/*.${ASSETS_EXTENSION}`);
-  const files = await glob(globPath, {});
+  const files = await glob(globPath, {
+    // On Windows, absolute paths with backslashes need this to avoid
+    // treating "\" as an escape character in glob patterns.
+    windowsPathsNoEscape: true
+  });
 
   if (!files.length) {
     throw new Error(`No SVGs found in ${dir}`);
