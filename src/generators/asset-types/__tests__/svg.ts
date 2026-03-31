@@ -1,4 +1,5 @@
 import * as _SVGIcons2SVGFontStream from 'svgicons2svgfont';
+import { readFile as _readFile } from 'node:fs/promises';
 import { FontAssetType } from '../../../types/misc';
 import { FontGeneratorOptions } from '../../../types/generator';
 import { vi, it, describe, beforeEach, expect, Mock } from 'vitest';
@@ -10,10 +11,10 @@ const mockConstuctor = (
   }
 ).mockConstuctor;
 
-vi.mock('fs', () => ({
-  createReadStream: (filepath: string) => ({
-    content: `content->${filepath}`
-  })
+const readFile = _readFile as unknown as Mock;
+
+vi.mock('node:fs/promises', () => ({
+  readFile: vi.fn(async (filepath: string) => `content->${filepath}`)
 }));
 
 vi.mock('svgicons2svgfont', () => {
@@ -70,6 +71,7 @@ const mockOptions = (svgOptions = { __mock: 'options__' } as any) =>
 describe('`SVG` font generator', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    readFile.mockImplementation(async (filepath: string) => `content->${filepath}`);
   });
 
   it('resolves with the result of the completed `SVGIcons2SVGFontStream`', async () => {
@@ -103,5 +105,21 @@ describe('`SVG` font generator', () => {
       log,
       normalize: false
     });
+  });
+
+  it('sanitizes figma clipPath wrappers before writing glyph streams', async () => {
+    readFile.mockResolvedValue(
+      [
+        '<svg><defs><clipPath id="clip0_326_1347">',
+        '<rect width="16" height="16" fill="white"/>',
+        '</clipPath></defs>',
+        '<g clip-path="url(#clip0_326_1347)"><path d="M1 1h14v14H1z"/></g></svg>'
+      ].join('')
+    );
+
+    const result = await svgGen.generate(mockOptions(), null);
+
+    expect(result).not.toContain('<clipPath');
+    expect(result).not.toContain('clip-path=');
   });
 });
